@@ -84,6 +84,7 @@
   "manage-cf-data": {
     "positive": [
       "Add a Drizzle table and apply its migration to local D1.",
+      "Replace raw SQLite queries in this Durable Object with Drizzle and migrate its schema at startup.",
       "Inspect and seed the local Wrangler D1 database."
     ],
     "negative": ["Deploy the Worker without changing its database."]

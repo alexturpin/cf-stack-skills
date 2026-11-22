@@ -16,6 +16,7 @@ const urls = [
   "https://mantine.dev/x/notifications/",
   "https://lingui.dev/llms.txt",
   "https://orm.drizzle.team/llms.txt",
+  "https://orm.drizzle.team/docs/sqlite/connect-cloudflare-do",
   "https://better-auth.com/llms.txt",
   "https://zod.dev/llms.txt",
   "https://developers.cloudflare.com/workers/llms.txt",
@@ -31,6 +32,7 @@ const urls = [
   "https://developers.cloudflare.com/workers/configuration/secrets/",
   "https://developers.cloudflare.com/workers/observability/",
   "https://developers.cloudflare.com/d1/llms.txt",
+  "https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/",
   "https://oxc.rs/docs/guide/usage/linter.md",
   "https://oxc.rs/docs/guide/usage/formatter.md",
 ];

@@ -120,7 +120,7 @@ This project uses CF Stack. At the start of each task, identify and read the app
 | Mantine UI, date/time pickers, layouts, navigation, feedback | `cf-stack:build-cf-ui` |
 | Form state, field adapters, validation, submission | `cf-stack:build-cf-forms` |
 | Routes, loaders, server functions, Query hydration | `cf-stack:build-cf-routes` |
-| D1 schemas, queries, migrations, local inspection | `cf-stack:manage-cf-data` |
+| D1 and SQLite-backed Durable Object schemas, queries, migrations, D1 local inspection | `cf-stack:manage-cf-data` |
 | Better Auth setup, sessions, providers, auth guards | `cf-stack:integrate-cf-auth` |
 | New Cloudflare services or infrastructure choices | `cf-stack:choose-cf-infrastructure` |
 | Workers logging, observability, redaction | `cf-stack:instrument-cf-observability` |

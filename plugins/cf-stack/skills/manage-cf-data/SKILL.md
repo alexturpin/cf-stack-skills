@@ -1,16 +1,16 @@
 ---
 name: manage-cf-data
-description: Design, migrate, query, seed, inspect, or troubleshoot CF data using Drizzle ORM and Cloudflare D1. Use for schemas, SQLite columns, relations, CUID2 IDs, timestamps, D1 bindings, Drizzle migration generation, Wrangler local or remote migrations, Local Explorer, or database tests. Do not use Drizzle Kit to apply D1 migrations or reach into Wrangler's private SQLite state.
+description: Design, query, and migrate D1 and SQLite-backed Durable Object databases with Drizzle ORM. Use for schemas, typed queries, migration generation and application, D1 seeding and Local Explorer, or database tests.
 ---
 
 # Manage CF data
 
-Use Drizzle for typed schema/query construction and SQL generation. Use Wrangler for the D1 runtime, migration ledger, local commands, and remote commands.
+Use schema-backed Drizzle queries for application reads and writes wherever the query builder can express the operation. Use the `sql` template for unsupported operations and interpolate schema columns and bound values where possible.
 
 ## Ground the change
 
-1. Read installed Drizzle and Wrangler versions, schema exports, Drizzle config, Wrangler D1 binding, generated migration layout, and package scripts.
-2. Read [d1-workflow.md](references/d1-workflow.md) before changing migration configuration.
+1. Read installed Drizzle and Wrangler versions, schema exports, Drizzle config, the Worker binding or Durable Object storage setup, generated migrations, and package scripts.
+2. Read [d1-workflow.md](references/d1-workflow.md) before changing D1 migration configuration, inspecting local D1 data, or applying remote D1 migrations.
 3. Use current indexes for API detail:
    - https://orm.drizzle.team/llms.txt
    - https://developers.cloudflare.com/d1/llms.txt
@@ -26,33 +26,34 @@ Use Drizzle for typed schema/query construction and SQL generation. Use Wrangler
 - Define relations when relational queries use them; do not mistake relations for database constraints.
 - Never edit generated migration snapshots or SQL to make routine schema changes. Use a custom migration only for deliberate SQL that the schema diff cannot express.
 
-## Use D1 at runtime
+## Query at runtime
 
-- Obtain the typed binding from `cloudflare:workers` or the generated Worker environment type.
-- Initialize Drizzle with `drizzle-orm/d1` and `env.DB`.
+- For D1, initialize `drizzle-orm/d1` over the typed `env.DB` binding.
+- For SQLite-backed Durable Objects, initialize `drizzle-orm/durable-sqlite` over the instance's `ctx.storage` and keep queries inside the object.
 - Keep database helpers server-only.
-- Use transactions/batches according to current D1 and Drizzle capabilities.
-- Return domain data rather than leaking driver result shapes across the application.
+- Preserve the atomic write boundary using the chosen driver's transaction or batch API.
+- Return domain data from database helpers.
 
 ## Generate and apply migrations
 
-Use this ownership split:
+Generate SQL and snapshots with `drizzle-kit generate` and check them with `drizzle-kit check` for both D1 and SQLite-backed Durable Objects. Keep separate configs and output directories for separate schemas. Review and commit the generated migrations with the schema change.
 
-```sh
-pnpm run db:generate
-pnpm run db:check
-pnpm run db:migrate:local
-```
+### D1
 
-- `db:generate` must run `drizzle-kit generate`.
-- `db:check` must run `drizzle-kit check`.
+- `db:generate` must run `drizzle-kit generate`. `db:check` must run `drizzle-kit check`.
 - `db:migrate:local` must run `wrangler d1 migrations apply DB --local`.
 - `db:migrate:remote` must run the same Wrangler command with `--remote` and requires explicit authority.
-- For requested deployment setup, use `$deploy-cf-app`: the authorized main-push GitHub Actions workflow calls `deploy`, which applies remote migrations before deploying the Worker. CI does not generate new migrations; commit reviewed SQL with the schema change.
+- For deployment setup, use `$deploy-cf-app`. The authorized main-push GitHub Actions workflow applies reviewed remote migrations before deploying the Worker.
 - Configure `migrations_dir` and `migrations_pattern` to match Drizzle's actual output.
 - Keep one Wrangler migration table/ledger for local and remote D1 environments.
 
 Never default to `drizzle-kit migrate`, `drizzle-kit push`, raw SQLite-file access, or recursive `.wrangler/state` discovery.
+
+### SQLite-backed Durable Objects
+
+- Bundle the generated migration SQL and metadata with the Worker using the format supported by the installed Drizzle migrator. Apply pending migrations to each object's own storage at startup with `drizzle-orm/durable-sqlite/migrator` inside `ctx.blockConcurrencyWhile`.
+- Keep the per-object SQL migration history separate from D1's ledger and Wrangler's Durable Object class lifecycle configuration.
+- Check the [Drizzle Durable Object driver guide](https://orm.drizzle.team/docs/sqlite/connect-cloudflare-do) and [Cloudflare Durable Object class exports](https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/) for the installed toolchain before changing the migration wiring.
 
 ## Inspect and seed local D1
 
@@ -66,8 +67,8 @@ Drizzle Studio's D1 HTTP driver targets deployed D1 credentials. Do not present 
 
 ## Verify
 
-- Review generated SQL before applying it.
-- Apply to a clean local D1 database and an existing migrated local database.
+- Apply D1 migrations to a clean local database and an existing migrated local database.
+- Test Durable Object startup with a fresh instance and an instance that has data in the previous schema. Check that startup preserves the data and a restart applies each migration only once.
 - Test constraints, defaults, relation queries, and rollback/error behavior where relevant.
 - Run `pnpm run cf:typegen`, `pnpm run db:check`, relevant tests, `pnpm run typecheck`, and `pnpm run build`.
 - Before a remote migration, list pending remote migrations, confirm the target account/database, and verify user authority or the configured deployment workflow's standing authority.

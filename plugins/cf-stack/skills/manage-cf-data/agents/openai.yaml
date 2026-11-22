@@ -1,4 +1,4 @@
 interface:
   display_name: "CF Stack: Manage CF Data"
-  short_description: "Manage Drizzle schemas and Cloudflare D1"
-  default_prompt: "Use $manage-cf-data to add this Drizzle schema and migrate Cloudflare D1 safely."
+  short_description: "Manage Drizzle schemas for D1 and SQLite Durable Objects"
+  default_prompt: "Use $manage-cf-data to add schema-backed Drizzle queries and migrate this database."

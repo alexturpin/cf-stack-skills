@@ -45,4 +45,4 @@ State one recommended design, meaningful alternatives with their tradeoffs, the 
 
 - Obtain explicit authorization before provisioning, enabling paid services, creating remote resources, changing production bindings, or migrating remote data.
 - After a service is selected, read its product index and use its maintained Cloudflare skill or Wrangler workflow. Do not copy its API catalog into this skill.
-- Hand D1 schema and migration work to `$manage-cf-data`; use `$deploy-cf-app` for release preparation and deployment.
+- Use `$manage-cf-data` for D1 and SQLite-backed Durable Object schemas, queries, and migrations. Use `$deploy-cf-app` for release preparation and deployment.
