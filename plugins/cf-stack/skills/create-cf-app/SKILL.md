@@ -31,6 +31,8 @@ Use `$setup-cf-workspace` for first-time onboarding or missing local/GitHub prer
 
 ## Discover before scaffolding
 
+Before the first `pnpm dlx`, run the Node and pnpm check in `$setup-cf-workspace` from the selected parent directory.
+
 Run current CLIs instead of assuming their options:
 
 ```sh
@@ -79,7 +81,7 @@ Resolve the latest active LTS Node.js release at scaffold time through an instal
 1. Write the resolved full `major.minor.patch` version to `.node-version`.
 2. Set `package.json#engines.node` to `>=<resolved-version> <<next-major>`.
 3. Activate or install that version through the available version manager before installing dependencies.
-4. Verify `node --version` exactly matches `.node-version`; stop if the selected runtime cannot be activated.
+4. Repeat the Node and pnpm check in `$setup-cf-workspace` from the project directory after activation. Verify both pins in the user's shell even if scaffolding succeeded. Stop if the selected runtime cannot be activated.
 5. Configure CI to read `.node-version` rather than duplicating the version in a workflow.
 
 The generated-project audit must run under this selected runtime so a globally installed older Node.js cannot produce a misleading successful validation.

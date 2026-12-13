@@ -18,11 +18,18 @@ Inspect first and complete only the missing setup needed for the current task. L
 ## Prepare local development
 
 1. Check Git, Node.js, pnpm, and (when GitHub is in scope) `gh`. Install missing tools from official sources; reuse the existing version manager. Follow `create-cf-app` for the selected Node LTS and pinned pnpm versions rather than maintaining a second version policy here.
-2. Verify tool versions in the shell the agent will actually use. Resolve PATH or runtime activation problems before claiming readiness.
+2. Follow the Node and pnpm check below in both the agent's shell and the user's terminal environment.
 3. Open or select the application folder in the active agent when tools permit. Otherwise give one short action to open it and resume. An installed CLI does not prove the agent has access to the folder.
 4. Hand off scaffolding to `create-cf-app`. Keep the target empty until scaffolding; write application notes and initialize its repository afterwards. Local progress need not wait for optional account setup.
 
-Done when the tools run and the agent can work in the intended location. Verify the local app URL after scaffolding, not before an app exists.
+Verify the local app URL once the scaffold exists.
+
+### Check Node and pnpm in the user's shell
+
+1. Start a fresh interactive shell with the user's normal startup files and no agent-only PATH entries, fallback binaries or temporary shims. Enter the project directory and activate the selected Node version as the user would (for example, `fnm use` with `.node-version`). Before scaffolding, use the parent directory and select Node explicitly.
+2. Check where `node` and `pnpm` resolve (for example, `command -v` on POSIX), then run `node --version` and `pnpm --version`. Compare both shells with the project's `.node-version` and `packageManager` once pinned. A cached pnpm executable or a successful agent build alone cannot establish readiness.
+3. Preserve a working installation. If pnpm is missing, check version-manager initialization and PATH first. With a per-version manager such as fnm, verify that `npm prefix -g` targets the selected Node installation. If it lacks Corepack, install a compatible release there with `npm install --global corepack@<compatible-version>`. Run `corepack enable pnpm` using that installation's Corepack. Keep project pins and shell startup files intact.
+4. Repeat the check in a fresh user shell after setup or a Node switch. If that shell cannot be verified, report the remaining gap and the exact command to run before claiming local readiness.
 
 ## Connect GitHub
 

@@ -38,6 +38,8 @@ Run local version and help commands before changing options. Prefer `pnpm exec <
 
 Resolve the latest active LTS Node.js at change time through an installed version manager or Node.js's official release index at https://nodejs.org/dist/index.json. Write the full version to `.node-version`, set `engines.node` to `>=<resolved-version> <<next-major>`, activate it before installation and validation, and make CI read the same file. Do not preserve a stale version merely because it was previously pinned. Keep Wrangler locally installed so every developer and agent runs the locked version.
 
+After changing the local Node or pnpm version, run the Node and pnpm check in `$setup-cf-workspace` before installing dependencies. A version manager can switch to a Node installation without a pnpm command.
+
 ## Review dependency build policy
 
 Resolve unreviewed dependency build scripts with explicit `allowBuilds` decisions: allow required scripts and deny intentionally unused ones. Keep strict checks enabled; do not approve all scripts to pass CI.
