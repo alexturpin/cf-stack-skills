@@ -13,6 +13,27 @@ Use the installed Mantine major and current documentation. Do not carry Mantine 
 2. Select documentation matching the installed major. Start with https://mantine.dev/llms.txt and follow only relevant pages.
 3. Use official Mantine combobox or custom-component skills when installed and applicable. Do not load Mantine's form skill for CF forms.
 
+## Exercise UI restraint
+
+Do not add the following by default:
+
+- **Explanatory subtitles** beneath page titles, section headings, or form titles.
+- **Reassurance copy** describing convenience, simplicity, privacy, or expected behavior.
+- **Instructional copy** explaining self-evident controls or repeating their labels.
+- **Marketing copy** including slogans, promotional language, aspirational greetings, and feature summaries within application interfaces.
+- **Implementation details** exposing architectural decisions, technical constraints, development instructions, or requirements from the original prompt.
+- **Passive status indicators** advertising normal operation, such as Live, Connected, Synced, or Online. Surface meaningful exceptions and actionable failures.
+- **Redundant navigation** duplicating readily discoverable actions.
+- **Unrequested help affordances** such as How it works buttons, onboarding panels, and explanatory modals.
+- **Decorative metadata** including eyebrow labels, arbitrary numbering, category pills, and badges that repeat existing information.
+- **Excessive containment** including nested cards, individually boxed fields, and unnecessary bordered sections. Prefer spacing, alignment, typography, and dividers to establish hierarchy.
+- **Decorative iconography** including emojis and icons automatically attached to every heading, label, button, or list item.
+- **Gratuitous visual effects** including pulsing indicators, animated borders, ambient glows, and motion unrelated to interaction or state changes.
+
+Include these only when explicitly requested, required for accessibility or compliance, integral to an established design language, or necessary to prevent a specific, identifiable user mistake or misunderstanding.
+
+General claims of improved clarity, discoverability, visual interest, professionalism, or polish are insufficient justification.
+
 ## Compose the application shell
 
 - Mount the Mantine provider and required package styles once at the root.
@@ -63,6 +84,7 @@ Consult the installed-major dates documentation before setup or component select
 
 ## Verify
 
+- Explicitly audit the finished interface against every category in “Exercise UI restraint.” Remove matching elements unless they satisfy a stated exception. Do not introduce replacement elements merely to fill the resulting space.
 - Check current Mantine API signatures rather than trusting copied examples.
 - Inspect changed date/time controls and confirm they use the appropriate Mantine picker, with dates styles loaded. Verify picker opening, keyboard entry/selection, clearing, bounds, and locale behavior when applicable; account for every native-control exception with the user's explicit request.
 - Test narrow and wide layouts, keyboard navigation, active links, pending states, notification deduplication/update behavior, and modal focus.
