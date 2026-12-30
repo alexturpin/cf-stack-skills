@@ -9,7 +9,7 @@ Use Better Auth's maintained skill and current documentation for APIs. Keep this
 
 ## Ground the integration
 
-1. Read installed Better Auth, adapter, Drizzle, TanStack Start, and Wrangler versions.
+1. Read installed Better Auth, adapter, Drizzle, TanStack Start, and Cloudflare CLI versions.
 2. Read the existing auth config, client, catch-all route, session helper, middleware, schema, and migration scripts.
 3. Install or invoke Better Auth's maintained skill when available.
 4. Consult:
@@ -26,7 +26,7 @@ Confirm exact imports from installed packages. Prefer the current minimal Drizzl
 - Mount the catch-all handler at the current TanStack Start `/api/auth/$` route convention.
 - Place `tanstackStartCookies()` last in the Better Auth plugin array when current docs require it.
 - Keep secrets and provider credentials in Cloudflare secrets or local development variables, never committed files.
-- Generate a high-entropy secret through the Auth CLI or an approved secret tool.
+- Generate a high-entropy secret directly into protected storage. Never print it into a terminal, agent context or logs. For local scaffolds, create `.env` exclusively and fail if it already exists.
 
 ## Generate the schema
 
@@ -42,7 +42,7 @@ pnpm run db:migrate:local
 
 The Auth CLI supports TypeScript path aliases and stubs `cloudflare:workers`; do not add `better-sqlite3` or a private Wrangler SQLite path just to load the configuration.
 
-Never use the Auth CLI's direct migrate command for the Drizzle adapter. Drizzle generates SQL and Wrangler applies it.
+Never use the Auth CLI's direct migrate command for the Drizzle adapter. Drizzle generates SQL and the selected Cloudflare CLI applies it.
 
 ## Integrate sessions
 
@@ -56,7 +56,7 @@ Never use the Auth CLI's direct migrate command for the Drizzle adapter. Drizzle
 ## Verify
 
 - Test schema generation from a clean checkout.
-- Apply auth migrations to local D1 with Wrangler.
+- Apply auth migrations to local D1 with the [local D1 workflow](../manage-cf-data/references/d1-workflow.md).
 - Test signup, login, logout, session refresh, invalid credentials, expired sessions, and protected direct navigation.
 - Test cookie behavior in local development and the deployed HTTPS environment configuration.
 - Run `pnpm run typecheck`, relevant tests, and `pnpm run build`.

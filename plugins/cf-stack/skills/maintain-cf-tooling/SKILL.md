@@ -7,6 +7,8 @@ description: Maintain, upgrade, diagnose, or standardize the CF toolchain, depen
 
 Use locally installed CLIs, machine-readable output, and reproducible lockfiles. Treat latest stable compatibility as something to prove with validation, not assume.
 
+Follow [Cloudflare toolchain selection](references/cloudflare.md) before changing CLI or Vite majors. For pnpm-managed Node verify `pnpm exec node -v` in both shells.
+
 ## Inventory first
 
 Read:
@@ -29,14 +31,14 @@ Run local version and help commands before changing options. Prefer `pnpm exec <
    - React and Vite;
    - Mantine packages;
    - Drizzle ORM and Kit;
-   - Cloudflare Vite plugin and Wrangler;
+   - Cloudflare Vite plugin and matching CLI;
    - Better Auth and its adapter;
    - TypeScript, Oxfmt, Oxlint, and `oxlint-tsgolint`;
    - Vitest and Worker test integration.
 3. Install stable tags explicitly and update the lockfile.
 4. Start with latest stable releases. When a verified incompatibility blocks a required integration, use the smallest supported compatibility adjustment within the user’s authorized scope. Document the conflicting versions, evidence, selected pin, and condition for removing it. Validate the resulting combination. Ask only when resolution would change requirements or violate an explicit version constraint. Never silently downgrade or bypass peer checks.
 
-Resolve the latest active LTS Node.js at change time through an installed version manager or Node.js's official release index at https://nodejs.org/dist/index.json. Write the full version to `.node-version`, set `engines.node` to `>=<resolved-version> <<next-major>`, activate it before installation and validation, and make CI read the same file. Do not preserve a stale version merely because it was previously pinned. Keep Wrangler locally installed so every developer and agent runs the locked version.
+Resolve the latest active LTS Node.js at change time through an installed version manager or Node.js's official release index at https://nodejs.org/dist/index.json. Write the full version to `.node-version`, set `engines.node` to `>=<resolved-version> <<next-major>`, activate it before installation and validation, and make CI read the same file. Do not preserve a stale version merely because it was previously pinned. Keep the selected CLI locally installed so every developer and agent runs the locked version.
 
 After changing the local Node or pnpm version, run the Node and pnpm check in `$setup-cf-workspace` before installing dependencies. A version manager can switch to a Node installation without a pnpm command.
 
@@ -94,7 +96,7 @@ Run:
 5. `pnpm run typecheck`.
 6. `pnpm run test`.
 7. `pnpm run build`.
-8. `pnpm run cf:typegen` after Wrangler changes.
+8. `pnpm run cf:typegen` after binding or Cloudflare config changes.
 9. `pnpm run db:check` after Drizzle upgrades.
 
-For a latest-version upgrade, include a before/after version table and call out experimental, preview, or deprecated surfaces. Do not install the preview `cf` CLI as a production dependency until Cloudflare marks the required operations stable.
+For a latest-version upgrade, include a before/after version table and call out experimental, preview, or deprecated surfaces. Use `cf` as a local development dependency for new projects. Preserve Wrangler until migration is requested.

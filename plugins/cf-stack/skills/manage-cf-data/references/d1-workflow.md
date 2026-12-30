@@ -1,47 +1,30 @@
 # Drizzle and D1 ownership
 
-## Supported local path
+Generate SQLite migrations and snapshots with Drizzle Kit. Use the selected Cloudflare CLI to apply them and own the migration ledger. Never use Drizzle Kit push/migrate or inspect private persistence files.
 
-| Need | Tool |
-|---|---|
-| Typed runtime queries | `drizzle-orm/d1` over `env.DB` |
-| Schema declarations | Drizzle ORM |
-| Migration SQL and snapshots | `drizzle-kit generate` |
-| Migration consistency | `drizzle-kit check` |
-| Apply local migrations | `wrangler d1 migrations apply DB --local` |
-| Apply remote migrations | `wrangler d1 migrations apply DB --remote` |
-| Query or seed locally | `wrangler d1 execute DB --local` |
-| Browse local data | Wrangler Local Explorer |
-| Agent local-data API | `/cdn-cgi/explorer/api` |
+## New cf projects
 
-## Wrangler configuration
+- In `cloudflare.config.ts`, import `bindings` from `cf/config`. Set `worker.env.DB` to `bindings.d1({ name, id })`. Before provisioning, use an explicitly documented local UUID such as `00000000-0000-4000-8000-000000000001`. The CLI rejects arbitrary names and binding names for migrations.
+- Use that **same UUID** in local scripts. Quote the pattern to prevent shell expansion. For flat Drizzle output use the following commands, replacing `<id>` with the UUID.
 
-Point Wrangler at the generated Drizzle migration files. For nested output, use the actual paths, for example:
-
-```jsonc
-{
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "<name>",
-      "database_id": "<id>",
-      "migrations_dir": "drizzle",
-      "migrations_pattern": "drizzle/*/migration.sql"
-    }
-  ]
-}
+```sh
+cf d1 migrations list <id> --local --dir drizzle --pattern "drizzle/*.sql"
+cf d1 migrations apply <id> --local --dir drizzle --pattern "drizzle/*.sql"
+cf d1 raw <id> --local --sql "SELECT 1"
 ```
 
-Do not copy this pattern blindly. Inspect the current Drizzle output and choose the narrowest matching glob. Wrangler requires the pattern to begin with `migrations_dir`.
+Match the actual folder layout. For nested SQL use `"drizzle/*/migration.sql"`. Preserve any existing `--table` value. Use `raw` when Explorer supports only the raw endpoint. A 404 from `query --local` never justifies retrying remotely.
 
-## Unsupported defaults
+For a blank schema run Drizzle generation and check. Keep the output directory discoverable across fresh checkouts (a tracked placeholder if needed). Verify a real local query and Worker request even when zero migrations are pending. Do not create sample domain tables to force a migration.
 
-- Do not locate `.wrangler/state/**.sqlite` files.
-- Do not connect `better-sqlite3` to Wrangler persistence.
-- Do not mix Drizzle's migration table with Wrangler's `d1_migrations` ledger.
-- Do not use remote D1 HTTP credentials for ordinary local development.
-- Do not use `db:push` as the team's recorded migration workflow.
+**Without --local, cf targets the cloud.** Reserve that form for explicitly authorized remote scripts with a verified remote database ID. Until then keep remote IDs unconfigured and fail closed. Never reuse the local placeholder for a release.
 
-## Remote safety
+## Existing Wrangler projects
 
-Treat remote D1 migrations as a production mutation. Confirm the Worker environment, account, database name and ID, pending SQL, backup expectations, and user authority or standing authority from the configured deployment workflow immediately before applying. For CI releases, encode target and pending-migration checks in the workflow or release script; review SQL and backup implications before merging to the release branch.
+Use `wrangler d1 migrations list DB --local`, `wrangler d1 migrations apply DB --local` and `wrangler d1 execute DB --local`. For approved remote operations replace `--local` with `--remote`. Keep `migrations_dir`, `migrations_pattern` and any custom ledger on the D1 binding. The pattern starts with the directory. See [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/).
+
+## Verification
+
+Read the Explorer URL printed by the running dev server. Check its OpenAPI document (typically `/cdn-cgi/local/explorer/api`, older `/cdn-cgi/explorer/api`) before constructing queries. Confirm the database ID, migration ledger and application data match across CLI, Explorer and Worker. Use server-only Drizzle over the typed `env.DB`.
+
+Before remote migration, verify the account, database ID, pending SQL, backup expectations, and release authority. Review the configured target and migration order in CI. Never send test queries to remote resources.

@@ -71,7 +71,7 @@ for (const phrase of ["Developer", "Guided builder", "Never infer technical abil
   if (!createSkill.includes(phrase)) fail(`create-cf-app must define collaboration choice: ${phrase}`);
 }
 for (const phrase of [
-  "--skill workers-best-practices wrangler",
+  "--skill workers-best-practices cf-cli",
   "--skill better-auth-security-best-practices",
   "skills-lock.json",
 ]) {
@@ -89,6 +89,14 @@ for (const phrase of [
 }
 for (const flag of ["--guided", "--developer"]) {
   if (!projectAudit.includes(flag)) fail(`project audit must support ${flag}`);
+}
+
+// Enforce portable skill sources even when contributors use different shells.
+for (const path of await readdir(skillsRoot, { recursive: true })) {
+  if (!/\.(md|yaml|mjs)$/.test(path)) continue;
+  const source = await readFile(new URL(path.replaceAll("\\", "/"), skillsRoot), "utf8");
+  if (source.includes("\r") || source.startsWith("\uFEFF")) fail(path + " must use LF and UTF-8 without BOM");
+  if (/\b[A-Za-z]:[\\/](?!\/)/.test(source)) fail(path + " contains a machine-specific drive path");
 }
 
 const foundSkills = (await readdir(skillsRoot, { withFileTypes: true }))

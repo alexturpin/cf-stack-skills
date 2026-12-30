@@ -9,7 +9,7 @@ Use schema-backed Drizzle queries for application reads and writes wherever the 
 
 ## Ground the change
 
-1. Read installed Drizzle and Wrangler versions, schema exports, Drizzle config, the Worker binding or Durable Object storage setup, generated migrations, and package scripts.
+1. Read installed Drizzle and Cloudflare CLI versions, schema exports, Drizzle config, the Worker binding or Durable Object storage setup, generated migrations, and package scripts.
 2. Read [d1-workflow.md](references/d1-workflow.md) before changing D1 migration configuration, inspecting local D1 data, or applying remote D1 migrations.
 3. Use current indexes for API detail:
    - https://orm.drizzle.team/llms.txt
@@ -41,11 +41,10 @@ Generate SQL and snapshots with `drizzle-kit generate` and check them with `driz
 ### D1
 
 - `db:generate` must run `drizzle-kit generate`. `db:check` must run `drizzle-kit check`.
-- `db:migrate:local` must run `wrangler d1 migrations apply DB --local`.
-- `db:migrate:remote` must run the same Wrangler command with `--remote` and requires explicit authority.
+- Follow [D1 commands](references/d1-workflow.md) for the active CLI. With `cf`, local operations require `--local`. Omitting it targets remote D1 and requires explicit authority.
 - For deployment setup, use `$deploy-cf-app`. The authorized main-push GitHub Actions workflow applies reviewed remote migrations before deploying the Worker.
-- Configure `migrations_dir` and `migrations_pattern` to match Drizzle's actual output.
-- Keep one Wrangler migration table/ledger for local and remote D1 environments.
+- Match `--dir` and `--pattern` to Drizzle output for both apply and list. Older Wrangler projects use `migrations_dir` and `migrations_pattern`.
+- Keep one migration table/ledger for local and remote D1 environments.
 
 Never default to `drizzle-kit migrate`, `drizzle-kit push`, raw SQLite-file access, or recursive `.wrangler/state` discovery.
 
@@ -57,10 +56,7 @@ Never default to `drizzle-kit migrate`, `drizzle-kit push`, raw SQLite-file acce
 
 ## Inspect and seed local D1
 
-- Use `wrangler d1 execute DB --local` for scripts and ad-hoc CLI queries.
-- Use `wrangler d1 migrations list DB --local` for status.
-- Start local development and open `/cdn-cgi/explorer` for table browsing and SQL.
-- Let agents discover the Local Explorer API from `/cdn-cgi/explorer/api`.
+- Use `db:query:local` and `db:status:local`. Discover the Explorer API from dev server output and inspect its OpenAPI schema before sending queries.
 - Keep seed operations explicit and local by default.
 
 Drizzle Studio's D1 HTTP driver targets deployed D1 credentials. Do not present it as a supported connection to Wrangler's local binding.

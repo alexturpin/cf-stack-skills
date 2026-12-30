@@ -9,9 +9,9 @@ Choose services from the current Cloudflare catalog without treating the catalog
 
 ## Discover the relevant services
 
-1. Read the application's requirements, existing Wrangler configuration and bindings, package dependencies, data model, deployment environment, and operational constraints.
+1. Read the application's requirements, existing Cloudflare configuration and bindings, package dependencies, data model, deployment environment, and operational constraints.
 2. Use https://developers.cloudflare.com/llms.txt only to discover candidate products. It is an index, not API reference material.
-3. Read each plausible product's own `llms.txt` before making a recommendation. Prefer installed Cloudflare skills and current Wrangler help for implementation details.
+3. Read each plausible product's own `llms.txt` before making a recommendation. Prefer installed Cloudflare skills and current project CLI help for implementation details.
 4. Avoid loading `llms-full.txt` during normal work. It is for offline indexing or unusually large-context use.
 
 Consider a focused candidate when the requirement matches its core model:
@@ -44,5 +44,5 @@ State one recommended design, meaningful alternatives with their tradeoffs, the 
 ## Implement with explicit authority
 
 - Obtain explicit authorization before provisioning, enabling paid services, creating remote resources, changing production bindings, or migrating remote data.
-- After a service is selected, read its product index and use its maintained Cloudflare skill or Wrangler workflow. Do not copy its API catalog into this skill.
+- After a service is selected, read its product index and use its maintained Cloudflare skill or project CLI workflow. Do not copy its API catalog into this skill.
 - Use `$manage-cf-data` for D1 and SQLite-backed Durable Object schemas, queries, and migrations. Use `$deploy-cf-app` for release preparation and deployment.

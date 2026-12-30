@@ -67,7 +67,7 @@ If your marketplace points at a local checkout, reinstalling uses that checkout'
 
 CF Stack is an independent integration plugin, not an official Cloudflare skill collection. Its skills use **CF Stack:** display names. Codex also namespaces bundled skills under the plugin name, for example `cf-stack:build-cf-ui`; existing short skill IDs such as `$build-cf-ui` remain unchanged.
 
-The application-creation workflow separately installs selected upstream Cloudflare skills, such as `workers-best-practices` and `wrangler`, into the project. Those retain their upstream names. Check the project's `skills-lock.json` for their source; updating CF Stack does not update these separately installed skills.
+The application-creation workflow separately installs selected upstream Cloudflare skills, such as `workers-best-practices` and `cf-cli`, into the project. Those retain their upstream names. Check the project's `skills-lock.json` for their source; updating CF Stack does not update these separately installed skills.
 
 ## Update an existing project's artifacts
 
@@ -101,13 +101,23 @@ For example, `Rental Concierge` under `/Users/alex/src` becomes `/Users/alex/src
 
 Use `$improve-cf-skills` to review a recent feature or fix for reusable improvements to CF Stack guidance. It presents evidence and concrete proposed edits, waits for your approval, then applies the selected changes and follows the repository's validation and reinstall rules.
 
+## Cloudflare compatibility
+
+New projects use the Cloudflare CLI (`cf`), Cloudflare Vite plugin 2 and `cloudflare.config.ts`. Existing Wrangler projects keep their current tooling until migration is requested. See the [migration checklist](plugins/cf-stack/skills/maintain-cf-tooling/references/cloudflare.md) and [local D1 workflow](plugins/cf-stack/skills/manage-cf-data/references/d1-workflow.md). With `cf`, omitting `--local` targets remote D1.
+
+Better Auth is optional. Request a scaffold without auth to skip its packages, skills, routes and secrets. The project audit supports both CLI families and both auth modes.
+
 ## Develop
 
 ```sh
 npm run validate
 npm run validate:links
 npm run validate:latest-stack
+npm run validate:scaffold -- --no-auth
+npm run validate:scaffold -- --auth
 ```
+
+The weekly and manual scaffold checks run on macOS, Linux and Windows. They require pnpm and an active Node LTS. They generate temporary TanStack projects, exercise local D1, run Worker tests, build and check HTTP responses. The auth variant also generates the Better Auth schema. They do not deploy.
 
 The latest-stack check uses npm 11.20.0 through `npm exec` so local runs and CI use
 the same verified resolver. npm 10 can report a false Vitest conflict while

@@ -7,6 +7,10 @@ description: Bring an existing CF application's committed guidance, project-loca
 
 Translate changes in CF Stack guidance into focused updates to an existing application. The public source is [alexturpin/cf-stack-skills](https://github.com/alexturpin/cf-stack-skills); neither an installed CF Stack plugin nor its author’s local checkout is required for comparison.
 
+## Cloudflare CLI changes
+
+A guidance refresh alone does not authorize changing CLI families. Preserve existing Wrangler projects unless the user requests a toolchain migration. When requested, follow [the migration checklist](../maintain-cf-tooling/references/cloudflare.md) and [D1 workflow](../manage-cf-data/references/d1-workflow.md). Record deferred changes and keep application-specific feature choices.
+
 ## Establish scope and provenance
 
 1. Read the application's instructions, Git status, `AGENTS.md`, package scripts, relevant configuration, `skills-lock.json`, and project-local skill sources. Preserve unrelated edits, application-specific conventions, explicit CF skill exclusions, and the existing collaboration style.

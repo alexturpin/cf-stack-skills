@@ -23,7 +23,7 @@ Use `$setup-cf-workspace` for first-time onboarding or missing local/GitHub prer
 8. Confirm the current agent can write to the parent directory. If the active workspace is rooted elsewhere, request narrowly scoped permission or tell the user to start the task from the intended parent directory; do not create the app inside the current repository as a workaround.
 9. Use pnpm exclusively for scaffolding, dependency installation, package scripts, and one-off package CLIs. Do not offer npm, Yarn, or Bun as alternatives. Commit `pnpm-lock.yaml`, set the `packageManager` field in `package.json` to the resolved pnpm version, and do not create or retain another package manager's lockfile.
 10. Ask only for choices that materially differ from the remaining defaults:
-   - Better Auth enabled
+   - Better Auth enabled unless the user opts out. An explicit no-auth request skips all auth setup and selects `--no-auth` for the audit.
    - no demo business feature
 11. Keep provisioning, remote migrations, secrets, and deployment out of scaffolding unless explicitly requested.
 12. When a stated requirement needs infrastructure beyond the default Workers and D1 stack, use `$choose-cf-infrastructure`. Do not present the full Cloudflare catalog during routine scaffolding.
@@ -61,15 +61,16 @@ Use the versioned indexes only when the CLI or installed package skills do not a
 Use the current CLI from the selected parent directory and include Intent explicitly because blank projects omit it:
 
 ```sh
-pnpm dlx @tanstack/cli@latest create <application-slug> --blank --deployment cloudflare --intent -y
+pnpm dlx @tanstack/cli@latest create <application-slug> --blank --deployment cloudflare --intent --package-manager pnpm --no-install --no-git -y
 ```
 
-Run all subsequent commands inside the generated repository. Verify that the CLI selected pnpm before continuing. Use locally installed CLIs through package scripts or `pnpm exec`.
+Run all subsequent commands inside the generated repository. Verify that the CLI selected pnpm before continuing. Initialize Git after generation if needed. Keep the generated `cloudflare.config.ts`, `cf` CLI and `@cloudflare/vite-plugin` 2.x together. Follow [the toolchain guide](../maintain-cf-tooling/references/cloudflare.md) for type generation, local tests and compatibility checks. A generator change requires inspecting its output first. Use locally installed CLIs through package scripts or `pnpm exec`.
 
 ## Configure local environment files
 
-- Use `.env` beside the Wrangler configuration for local variables and secrets. Create a committed `.env.example` with variable names and safe placeholders, keeping it aligned with the application's requirements.
+- Use `.env` beside the Cloudflare configuration for local variables and secrets. Create a committed `.env.example` with variable names and safe placeholders, keeping it aligned with the application's requirements.
 - Ignore `.env` and `.env.*` in Git, with an explicit exception for `.env.example`. Verify the local file is ignored and the example is trackable.
+- When a secret is needed, provide a setup command that writes it directly to a new `.env` with exclusive creation. Never print secrets, include them in arguments or overwrite existing values. Without auth, omit its SDK, skills, tables, scripts, routes and secrets. An empty `.env.example` with a comment is sufficient when no variables are needed.
 - Normalize any local environment files produced by the scaffold to `.env`, preserving their values without printing secrets. Do not create source `.dev.vars` files: their presence suppresses Cloudflare's `.env` loading. Cloudflare-generated build output may still contain `.dev.vars`; leave those generated artifacts to the tooling.
 - Use Cloudflare's native loading; do not add a custom dotenv loader for the Worker. Keep server secrets out of `VITE_*` variables, which are exposed to client code. Consult [Cloudflare's environment-file rules](https://developers.cloudflare.com/workers/vite-plugin/reference/cloudflare-environments/) when environment-specific files are needed.
 - Verify local development can read the required variables through Worker bindings without logging their values.
@@ -80,8 +81,8 @@ Resolve the latest active LTS Node.js release at scaffold time through an instal
 
 1. Write the resolved full `major.minor.patch` version to `.node-version`.
 2. Set `package.json#engines.node` to `>=<resolved-version> <<next-major>`.
-3. Activate or install that version through the available version manager before installing dependencies.
-4. Repeat the Node and pnpm check in `$setup-cf-workspace` from the project directory after activation. Verify both pins in the user's shell even if scaffolding succeeded. Stop if the selected runtime cannot be activated.
+3. Activate that version through the available manager or set `devEngines.runtime` to `{ "name": "node", "version": "<resolved-version>", "onFail": "download" }` before installation. With managed Node, use a bootstrap Node supported by pnpm, then verify `pnpm exec node -v` after install in both shells. Run scripts and the audit via pnpm.
+4. For a shell-managed runtime, repeat the Node and pnpm check in `$setup-cf-workspace` from the project directory after activation. Verify both pins in the user's shell even if scaffolding succeeded. Stop if the selected runtime cannot be activated.
 5. Configure CI to read `.node-version` rather than duplicating the version in a workflow.
 
 The generated-project audit must run under this selected runtime so a globally installed older Node.js cannot produce a misleading successful validation.
@@ -98,17 +99,19 @@ Require these capabilities, allowing official add-ons to choose exact package sp
 - `@tabler/icons-react` (follow `$build-cf-ui` for tree-shakeable imports)
 - Zod
 - Drizzle ORM and Drizzle Kit
-- Cloudflare Wrangler
+- Cloudflare CLI (`cf`) and Vite plugin, with one `cloudflare.config.ts`
 - TypeScript, Oxfmt, Oxlint, and `oxlint-tsgolint`
 - Vitest and the current Cloudflare Worker test integration when Worker bindings are tested
-- Better Auth and its current Drizzle adapter when auth is enabled
+- Better Auth, the `auth` CLI and the current Drizzle adapter only when auth is enabled
+
+After intentional dependency changes refresh the lockfile with `pnpm install --no-frozen-lockfile --strict-peer-dependencies`. Use the frozen lockfile for verification. With `cf`, install the focused `cf-cli` skill and consult it before applying older Workers examples that assume Wrangler.
 
 Start with latest stable releases. When a verified incompatibility blocks a required integration, use the smallest supported compatibility adjustment within the user’s authorized scope. Document the conflicting versions, evidence, selected pin, and condition for removing it. Validate the resulting combination. Ask only when resolution would change requirements or violate an explicit version constraint. Never silently downgrade or bypass peer checks.
 
 ## Install maintained agent knowledge
 
 1. Preserve the TanStack Intent setup produced by `--intent`.
-2. Inspect the installed Intent CLI before invoking its mapping/install command.
+2. With `--no-install` the generator defers mapping. After installation inspect `pnpm exec intent install --help`, run `pnpm exec intent install --map` and preserve its block in project guidance.
 3. From the generated repository, inspect the current Skills CLI and available Cloudflare skills:
 
    ```sh
@@ -119,7 +122,7 @@ Start with latest stable releases. When a verified incompatibility blocks a requ
 4. Identify the active agent from session context. In the commands below, set `<agent>` to `codex` or `claude-code`; verify supported identifiers with the Skills CLI help. Install for both only when requested. Install the focused Workers baseline at project scope:
 
    ```sh
-   pnpm dlx skills add https://github.com/cloudflare/skills --skill workers-best-practices wrangler --agent <agent> -y
+   pnpm dlx skills add https://github.com/cloudflare/skills --skill workers-best-practices cf-cli --agent <agent> -y
    ```
 
 5. Add only skills justified by requirements already in scope:
@@ -164,11 +167,9 @@ Read [project-contract.md](references/project-contract.md) and implement every a
 - Use TanStack Form, never `@mantine/form`.
 - Use `import * as z from "zod"` as the local convention.
 - Use `drizzle-orm/d1` with the typed `env.DB` binding.
-- Generate SQL with Drizzle Kit and apply it with Wrangler.
-- Configure Wrangler's `migrations_dir` and `migrations_pattern` to match generated Drizzle files.
-- Use Local Explorer or Wrangler commands for local D1 inspection.
-- Generate binding types after Wrangler configuration changes.
-- Enable Workers observability in Wrangler configuration. When auth or server-side writes exist, use `$instrument-cf-observability` to add structured outcome events, request correlation, and redaction without logging credentials, identity PII, or raw request data.
+- Follow [the D1 workflow](../manage-cf-data/references/d1-workflow.md) for Drizzle SQL, explicit local migrations and Local Explorer. Keep no-auth projects free of invented business tables.
+- Generate binding types after Cloudflare configuration changes.
+- Enable Workers observability in Cloudflare configuration. When auth or server-side writes exist, use `$instrument-cf-observability` to add structured outcome events, request correlation, and redaction without logging credentials, identity PII, or raw request data.
 - Keep `AGENTS.md` short and CLI-oriented.
 - Include the project contract's commit message section in both collaboration styles.
 - Include the project contract's continued CF skill-use section in both collaboration styles, respecting explicit project exclusions. Verify that the generated guidance names each relevant skill and requires reading it before implementation and when scope changes.
@@ -183,7 +184,7 @@ For Better Auth, inspect the current CLI and TanStack integration docs before wr
 - https://better-auth.com/docs/concepts/cli
 - https://better-auth.com/docs/integrations/tanstack
 
-Generate the auth schema through the current Auth CLI, then generate a Drizzle migration and apply it through Wrangler. Do not introduce `better-sqlite3` to make the auth CLI load.
+Generate the auth schema through the current Auth CLI, then generate a Drizzle migration and apply it using the selected Cloudflare CLI. Do not introduce `better-sqlite3` to make the auth CLI load.
 
 ## Verify
 
@@ -197,15 +198,14 @@ Run the repository's commands in this order:
 4. `pnpm run db:check`
 5. `pnpm run db:migrate:local`
 6. `pnpm run validate`
-7. Run `node <skill-directory>/scripts/audit-cf-project.mjs [--auth|--no-auth] [--guided|--developer]` under the Node.js version in `.node-version`.
+7. Run `pnpm exec node <skill-directory>/scripts/audit-cf-project.mjs [--auth|--no-auth] [--guided|--developer]` under the Node.js version in `.node-version`.
 
 Start local development and verify:
 
 - scaffolded TanStack Forms show inline Zod errors for empty and invalid submissions, including required and email fields; set `noValidate` on the form so browser validation does not intercept submission;
 - an application request can use the local D1 binding;
-- `/cdn-cgi/explorer` can inspect the same D1 database;
-- the Explorer API is available at `/cdn-cgi/explorer/api`;
-- auth-enabled and auth-disabled builds both have no dead configuration.
+- the Explorer UI and API advertised by the dev server can inspect the same local D1 database;
+- the selected auth mode has no dead configuration. Check client bundle warnings and look for accidental imports before introducing chunk rules.
 
 Do not deploy as part of this skill.
 

@@ -7,9 +7,14 @@
 - Resolve unreviewed dependency build scripts with explicit `allowBuilds` decisions: allow required scripts and deny intentionally unused ones. Keep strict checks enabled; do not approve all scripts to pass CI.
 - Set the `packageManager` field in `package.json` to the resolved pnpm version.
 - Resolve the latest active LTS Node.js release at scaffold time from an installed version manager or Node.js's official release index; do not bake a version into the skill.
-- Write the resolved full version to `.node-version`, set `engines.node` to `>=<resolved-version> <<next-major>`, activate it before dependency installation, and configure CI to read the same file.
-- Use TypeScript 7 or newer, Mantine 9 or newer, and Wrangler with Local Explorer support.
+- Write the resolved full version to `.node-version`, set `engines.node` to `>=<resolved-version> <<next-major>`, activate it or configure pnpm's managed runtime before dependency installation, and configure CI to read the same file.
+- Use TypeScript 7 or newer, Mantine 9 or newer and the [current Cloudflare toolchain](../../maintain-cf-tooling/references/cloudflare.md). For managed Node, run `pnpm exec node -v` to check the pin.
 - Start with latest stable releases. When a verified incompatibility blocks a required integration, use the smallest supported compatibility adjustment within the user’s authorized scope. Document the conflicting versions, evidence, selected pin, and condition for removing it. Validate the resulting combination. Ask only when resolution would change requirements or violate an explicit version constraint. Never silently downgrade or bypass peer checks.
+
+## Portability
+
+- Keep project scripts portable across macOS, Linux and Windows. Prefer package binaries or Node scripts with argument arrays over shell-specific commands. Quote globs and paths with spaces. Use project-relative forward slashes in config and links, and Node path utilities for filesystem operations.
+- Add `* text=auto eol=lf` to a new project's `.gitattributes`. Keep source and generated text UTF-8 with LF. Respect existing repository policy during migrations. Never change global Git settings.
 
 ## Clean-install verification
 
@@ -28,16 +33,18 @@ After scaffolding or changing dependencies, pnpm versions, or build policies, ve
 | `format:check` | Run Oxfmt in check mode. |
 | `typecheck` | Run stable TypeScript `tsc --noEmit`. |
 | `validate` | Check formatting, lint, types, tests, and build. |
-| `cf:typegen` | Run `wrangler types`. |
+| `cf:typegen` | Run `cf workers types` and include `.cloudflare/types` in tsconfig before checks. |
 | `db:generate` | Run `drizzle-kit generate`. |
 | `db:check` | Run `drizzle-kit check`. |
-| `db:migrate:local` | Run `wrangler d1 migrations apply DB --local`. |
-| `db:migrate:remote` | Run `wrangler d1 migrations apply DB --remote`. |
-| `db:query:local` | Pass arguments to `wrangler d1 execute DB --local`. |
-| `db:status:local` | Run `wrangler d1 migrations list DB --local`. |
-| `db:status:remote` | Run `wrangler d1 migrations list DB --remote`. |
-| `deploy` | Validate, migrate remote D1, then deploy; stop on failure. Run with user authority or from the authorized deployment workflow. |
-| `tail` | Run Wrangler tail for the configured Worker. |
+| `db:migrate:local` | Run `cf d1 migrations apply <local-uuid> --local --dir drizzle --pattern "drizzle/*.sql"`. |
+| `db:migrate:remote` | Run `cf d1 migrations apply <remote-uuid> --dir drizzle --pattern "drizzle/*.sql"`. |
+| `db:query:local` | Pass arguments to `cf d1 raw <local-uuid> --local`. |
+| `db:status:local` | Run `cf d1 migrations list <local-uuid> --local --dir drizzle --pattern "drizzle/*.sql"`. |
+| `db:status:remote` | Run `cf d1 migrations list <remote-uuid> --dir drizzle --pattern "drizzle/*.sql"`. |
+| `deploy` | Validate, migrate remote D1, then run `cf deploy --prebuilt`; stop on failure. Run with user authority or from the authorized deployment workflow. |
+| `tail` | Run `cf observability tail --worker <name>`. |
+
+Use the [D1 workflow](../../manage-cf-data/references/d1-workflow.md) for concrete IDs, flags and existing Wrangler equivalents. Remote script examples are templates. Use a nonfunctional sentinel such as `REMOTE_ID` until explicitly configured. Never use shell redirection syntax for placeholders.
 
 Add `auth:generate` and `auth:info` only when Better Auth is enabled.
 
@@ -56,15 +63,12 @@ When deployment setup is requested, use `$deploy-cf-app` to create or update a G
 - Initialize runtime Drizzle from `env.DB` with `drizzle-orm/d1`.
 - Keep Drizzle config generate-only: schema, SQLite dialect, and migration output.
 - Let Drizzle Kit generate SQL and snapshots.
-- Let Wrangler apply both local and remote migrations and own the migration ledger.
-- Set `migrations_pattern` when Drizzle emits nested migration SQL.
-- Use explicit `--local` and `--remote` flags.
-- Use Wrangler Local Explorer for local browsing and ad-hoc SQL.
+- Let the selected CLI manage migrations and the ledger. With `cf` always pass `--local` for local operations. Omitting it targets remote D1. Use Local Explorer for inspection.
 - Never scan `.wrangler/state`, use `better-sqlite3`, or make `db:push` the default.
 
 ## Workers observability
 
-- Enable Workers observability in Wrangler configuration.
+- Enable Workers observability in the Worker configuration.
 - Instrument authentication and authorization outcomes, privileged changes, server-side writes, external handoffs, and unexpected boundary failures when those operations exist.
 - Emit structured `console.*` events with stable names, outcomes, and bounded request correlation metadata.
 - Do not log raw request or response bodies, query strings, cookies, authorization headers, OTPs, tokens, passwords, secrets, email addresses, or email bodies.
@@ -77,7 +81,7 @@ Generate a short `AGENTS.md` that lists:
 
 - the stack identity;
 - the stable package scripts;
-- the installed `tanstack`, `wrangler`, `drizzle-kit`, `auth`, `oxlint`, `oxfmt`, `tsc`, and `vitest` CLIs;
+- the installed `tanstack`, `cf`, `drizzle-kit`, `auth` (only if enabled), `oxlint`, `oxfmt`, `tsc`, and `vitest` CLIs;
 - the requirement to run `pnpm run validate` after changes;
 - the date/time input policy: use `@mantine/dates` pickers by default for date, month, year, time, and date-time selection, including filters; follow `$build-cf-ui` for component selection/setup and `$build-cf-forms` for form adapters; native browser controls require an explicit user request;
 - the local environment convention: use gitignored `.env`, keep `.env.example` updated with safe placeholders, and preserve this choice during later integrations instead of introducing source `.dev.vars` files;
@@ -125,7 +129,7 @@ This project uses CF Stack. At the start of each task, identify and read the app
 | New Cloudflare services or infrastructure choices | `cf-stack:choose-cf-infrastructure` |
 | Workers logging, observability, redaction | `cf-stack:instrument-cf-observability` |
 | Dependencies, scripts, TypeScript, lint/format tooling | `cf-stack:maintain-cf-tooling` |
-| Deployment preparation, Wrangler environments, releases | `cf-stack:deploy-cf-app` |
+| Deployment preparation, Cloudflare environments, releases | `cf-stack:deploy-cf-app` |
 | Explicitly requested localization or Lingui work | `cf-stack:localize-cf-app` |
 
 Use `cf-stack:create-cf-app` for scaffolding, `cf-stack:update-cf-skills` when asked to update the plugin, `cf-stack:migrate-cf-project` when asked to adopt CF skill changes in this project's committed artifacts, and `cf-stack:improve-cf-skills` when asked to review reusable skill improvements.

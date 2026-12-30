@@ -26,6 +26,8 @@ Verify the local app URL once the scaffold exists.
 
 ### Check Node and pnpm in the user's shell
 
+For [pnpm-managed Node](https://pnpm.io/package_json), check the bootstrap Node and pnpm first. After installation verify `pnpm exec node -v` in both shells against `.node-version`. A different system Node is acceptable when the project pin works. Do not replace working system installations.
+
 1. Start a fresh interactive shell with the user's normal startup files and no agent-only PATH entries, fallback binaries or temporary shims. Enter the project directory and activate the selected Node version as the user would (for example, `fnm use` with `.node-version`). Before scaffolding, use the parent directory and select Node explicitly.
 2. Check where `node` and `pnpm` resolve (for example, `command -v` on POSIX), then run `node --version` and `pnpm --version`. Compare both shells with the project's `.node-version` and `packageManager` once pinned. A cached pnpm executable or a successful agent build alone cannot establish readiness.
 3. Preserve a working installation. If pnpm is missing, check version-manager initialization and PATH first. With a per-version manager such as fnm, verify that `npm prefix -g` targets the selected Node installation. If it lacks Corepack, install a compatible release there with `npm install --global corepack@<compatible-version>`. Run `corepack enable pnpm` using that installation's Corepack. Keep project pins and shell startup files intact.
@@ -42,7 +44,7 @@ Verify the local app URL once the scaffold exists.
 ## Prepare Cloudflare when needed
 
 1. Help the user create or sign in to their own Cloudflare account. Check current plan limits and costs for the requested application; obtain approval before enabling paid services.
-2. Use the project's local Wrangler and current CLI help for authentication. Preserve any configured named profile; honor project-specific profile instructions. Verify the intended account before provisioning resources.
+2. Use the project's selected local Cloudflare CLI and current CLI help for authentication. Preserve any configured named profile; honor project-specific profile instructions. Verify the intended account before provisioning resources.
 3. If credentials are missing or expired, report the actual error and guide the required browser authentication; pause dependent operations until account verification succeeds. Keep secrets out of chat, logs, and Git.
 4. Hand off to `deploy-cf-app` for resources, CI credentials, and deployment. Explain the publishing branch and public visibility before enabling automatic deployment. Account setup alone does not authorize a release or DNS change.
 

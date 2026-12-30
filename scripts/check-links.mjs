@@ -1,4 +1,9 @@
 const urls = [
+  "https://developers.cloudflare.com/cf/wrangler/migrate/",
+  "https://developers.cloudflare.com/cf/projects/cloudflare-config/",
+  "https://developers.cloudflare.com/workers/testing/vitest-integration/",
+  "https://developers.cloudflare.com/d1/reference/migrations/",
+  "https://pnpm.io/package_json",
   "https://developers.cloudflare.com/registrar/",
   "https://developers.cloudflare.com/registrar/get-started/transfer-domain-to-cloudflare/",
   "https://github.com/vercel-labs/skills",

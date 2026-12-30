@@ -1,6 +1,6 @@
 ---
 name: instrument-cf-observability
-description: Add, standardize, or troubleshoot structured application logging and Cloudflare Workers observability. Use for console event schemas, request correlation, redaction, sampling, Wrangler observability configuration, mutation or auth audit events, and production log verification. Do not use for client-only debugging or selecting a separate analytics product.
+description: Add, standardize, or troubleshoot structured application logging and Cloudflare Workers observability. Use for console event schemas, request correlation, redaction, sampling, Worker observability configuration, mutation or auth audit events, and production log verification. Do not use for client-only debugging or selecting a separate analytics product.
 ---
 
 # Instrument CF observability
@@ -9,8 +9,8 @@ Use Workers' built-in observability and standard `console.*` methods before addi
 
 ## Ground the change
 
-1. Read Wrangler configuration, environment overrides, server entry points, middleware, auth hooks, server functions, existing logger helpers, and tests.
-2. Inspect the installed Wrangler schema and help before changing observability fields.
+1. Read Cloudflare configuration, environment overrides, server entry points, middleware, auth hooks, server functions, existing logger helpers, and tests.
+2. Inspect the installed CLI schema and help before changing observability fields.
 3. Use current Workers observability documentation for behavior and limits: https://developers.cloudflare.com/workers/observability/.
 
 ## Define one event contract
@@ -36,7 +36,7 @@ Do not log every successful read, static asset request, health check, validation
 
 ## Configure sampling
 
-- Enable Workers observability in Wrangler configuration for applications with server behavior worth operating.
+- Enable Workers observability in Cloudflare configuration for applications with server behavior worth operating.
 - Make sampling an explicit environment decision. Local and preview environments can favor complete visibility; production sampling should reflect traffic, cost, and incident needs.
 - Keep configuration in version control and environment-specific differences explicit. Do not create remote destinations, Logpush jobs, or paid analytics resources without authorization.
 
@@ -46,4 +46,4 @@ Do not log every successful read, static asset request, health check, validation
 - Exercise representative success, rejection, and failure paths locally and inspect emitted structured events.
 - Confirm sensitive fixtures never appear in captured output.
 - Run `pnpm run format:check`, `pnpm run lint`, `pnpm run typecheck`, relevant tests, and `pnpm run build`.
-- When a deployment is authorized, verify representative events with Wrangler tail without exposing payloads.
+- When a deployment is authorized, verify representative events with `cf observability tail --worker <name>` or the existing Wrangler tail script without exposing payloads.

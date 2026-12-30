@@ -30,6 +30,11 @@ if (!/^\d+\.\d+\.\d+$/.test(selectedNodeVersion)) {
       `audit must run with Node.js ${selectedNodeVersion} from .node-version; found ${process.versions.node}`,
     );
   }
+  const runtime = pkg.devEngines?.runtime;
+  const nodeRuntime = [runtime].flat().find((entry) => entry?.name === "node");
+  if (nodeRuntime && nodeRuntime.version !== selectedNodeVersion) {
+    fail("devEngines.runtime must pin the Node.js version from .node-version");
+  }
   const engineRange = pkg.engines?.node ?? "";
   const expectedEngineRange = `>=${selectedNodeVersion} <${selectedNodeMajor + 1}`;
   if (engineRange !== expectedEngineRange) {
@@ -37,7 +42,20 @@ if (!/^\d+\.\d+\.\d+$/.test(selectedNodeVersion)) {
   }
 }
 const packages = { ...pkg.dependencies, ...pkg.devDependencies };
+const rootFiles = await readdir(root);
+const modern = rootFiles.includes("cloudflare.config.ts");
+const wranglerConfigs = rootFiles.filter((name) => /^wrangler\.(jsonc?|toml)$/.test(name));
+if (wranglerConfigs.length + Number(modern) !== 1) {
+  fail("expected one root configuration: cloudflare.config.ts or wrangler.jsonc/json/toml");
+}
+
+const cli = modern ? "cf" : "wrangler";
+const pluginMajor = packages["@cloudflare/vite-plugin"]?.match(/^[~^]?(\d+)/)?.[1];
+if (pluginMajor && Number(pluginMajor) !== (modern ? 2 : 1)) {
+  fail(`@cloudflare/vite-plugin major does not match the ${cli} configuration`);
+}
 const requiredPackages = [
+  "@cloudflare/vite-plugin",
   "@mantine/core",
   "@mantine/dates",
   "@mantine/notifications",
@@ -52,7 +70,7 @@ const requiredPackages = [
   "oxlint",
   "oxlint-tsgolint",
   "typescript",
-  "wrangler",
+  cli,
   "zod",
 ];
 const forbiddenPackages = ["better-sqlite3", "eslint", "prettier", "@mantine/form"];
@@ -60,7 +78,14 @@ const forbiddenPackages = ["better-sqlite3", "eslint", "prettier", "@mantine/for
 for (const name of requiredPackages) if (!packages[name]) fail(`missing package: ${name}`);
 for (const name of forbiddenPackages) if (packages[name]) fail(`forbidden default package: ${name}`);
 if (expectedAuth === true && !packages["better-auth"]) fail("auth audit requested but better-auth is absent");
-if (expectedAuth === false && packages["better-auth"]) fail("no-auth audit requested but better-auth is present");
+if (expectedAuth === false) {
+  for (const name of ["better-auth", "@better-auth/drizzle-adapter", "auth", "@better-auth/cli"]) {
+    if (packages[name]) fail(`no-auth audit requested but ${name} is present`);
+  }
+  if (Object.keys(pkg.scripts ?? {}).some((name) => name.startsWith("auth:"))) {
+    fail("no-auth audit requested but auth scripts are present");
+  }
+}
 
 const requiredScripts = [
   "build", "cf:typegen", "db:check", "db:generate", "db:migrate:local",
@@ -69,8 +94,42 @@ const requiredScripts = [
 ];
 for (const name of requiredScripts) if (!pkg.scripts?.[name]) fail(`missing package script: ${name}`);
 
-if (!/--local/.test(pkg.scripts?.["db:migrate:local"] ?? "")) fail("db:migrate:local must pass --local");
-if (!/--remote/.test(pkg.scripts?.["db:migrate:remote"] ?? "")) fail("db:migrate:remote must pass --remote");
+// Check direct commands only. A --local in a second command cannot protect a remote operation.
+const d1Commands = {
+  "db:migrate:local": "migrations apply",
+  "db:migrate:remote": "migrations apply",
+  "db:status:local": "migrations list",
+  "db:status:remote": "migrations list",
+  "db:query:local": modern ? "raw" : "execute",
+};
+for (const [script, action] of Object.entries(d1Commands)) {
+  const command = (pkg.scripts?.[script] ?? "").trim().replace(/^pnpm exec\s+/, "");
+  const prefix = `${cli} d1 ${action}`;
+  if (!command.startsWith(`${prefix} `) || /[;&|\r\n]|\s--\s/.test(command)) {
+    fail(`${script} must directly run ${prefix}`);
+    continue;
+  }
+  const args = command.split(/\s+/);
+  if (modern && script.endsWith(":local")) {
+    const id = args[prefix.split(" ").length];
+    if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) {
+      fail(`${script} must specify a local D1 UUID after ${prefix}`);
+    }
+  }
+  const target = script.endsWith(":local") ? "--local" : modern ? "" : "--remote";
+  const flags = args.filter((arg) => /^--(?:no-)?(?:local|remote)(?:=|$)/.test(arg));
+  if (flags.join(" ") !== target || /--(?:remote|local)\s+false\b/.test(command)) {
+    fail(target ? `${script} must pass ${target} alone` : `${script} must omit --local and --remote for cf`);
+  }
+  if (modern && action.startsWith("migrations")) {
+    for (const option of ["--dir", "--pattern"]) {
+      if (!new RegExp(`\\s${option}(?:=|\\s+)(?!-)[^\\s]+`).test(command)) fail(`${script} must pass ${option}`);
+    }
+  }
+}
+if (!new RegExp(`\\b${modern ? "cf workers" : "wrangler"} types\\b`).test(pkg.scripts?.["cf:typegen"] ?? "")) {
+  fail(`cf:typegen must generate binding types with ${cli}`);
+}
 if (!/tsc\s+--noEmit/.test(pkg.scripts?.typecheck ?? "")) fail("typecheck must use stable tsc --noEmit");
 if (!/oxfmt/.test(pkg.scripts?.["format:check"] ?? "")) fail("format:check must use oxfmt");
 if (!/oxlint/.test(pkg.scripts?.lint ?? "")) fail("lint must use oxlint");
@@ -90,8 +149,8 @@ for (const lockfile of ["package-lock.json", "npm-shrinkwrap.json", "yarn.lock",
 }
 
 const agentText = await readFile(resolve(root, "AGENTS.md"), "utf8").catch(() => "");
-for (const cli of ["tanstack", "wrangler", "drizzle-kit", "oxlint", "oxfmt", "tsc", "vitest"]) {
-  if (!agentText.includes(cli)) fail(`AGENTS.md does not expose CLI: ${cli}`);
+for (const tool of ["tanstack", cli, "drizzle-kit", "oxlint", "oxfmt", "tsc", "vitest"]) {
+  if (!new RegExp(`\\b${tool}\\b`).test(agentText)) fail(`AGENTS.md does not expose CLI: ${tool}`);
 }
 const collaborationHeading = "## Collaboration style";
 const guidedSignals = [
@@ -114,7 +173,7 @@ if (expectedCollaboration === "developer" && agentText.includes(collaborationHea
   fail("developer AGENTS.md must omit the collaboration-style section");
 }
 
-const ignored = new Set([".git", ".wrangler", "coverage", "dist", "node_modules", ".output"]);
+const ignored = new Set([".git", ".wrangler", ".cloudflare", ".tanstack", "coverage", "dist", "node_modules", ".output"]);
 const ignoredProjectSkillRoots = new Set([".agents", ".claude", ".codex", "agent"]);
 const textExtensions = new Set([".js", ".json", ".jsonc", ".md", ".mjs", ".mts", ".ts", ".tsx", ".toml", ".yaml", ".yml"]);
 const files = [];
@@ -125,7 +184,7 @@ async function walk(directory) {
     if (entry.name === "pnpm-lock.yaml") continue;
     const path = resolve(directory, entry.name);
     if (entry.isDirectory()) await walk(path);
-    else if ([...textExtensions].some((extension) => entry.name.endsWith(extension))) files.push(path);
+    else if (entry.isFile() && (entry.name === ".env.example" || [...textExtensions].some((extension) => entry.name.endsWith(extension)))) files.push(path);
   }
 }
 await walk(root);
@@ -135,7 +194,13 @@ let notificationComponents = 0;
 let datesStyles = 0;
 for (const file of files) {
   const text = await readFile(file, "utf8");
-  const name = relative(root, file);
+  const name = relative(root, file).replaceAll("\\", "/");
+  if (expectedAuth === false && /^(?:\.env\.example|skills-lock\.json|cloudflare\.config\.ts|wrangler\.(?:jsonc?|toml)|src\/.*\.[cm]?[jt]sx?)$/.test(name)) {
+    if (/\bBETTER_AUTH_\w+|["']@?better-auth[\/"'-]/.test(text)) {
+      fail(`no-auth audit requested but ${name} still references Better Auth`);
+    }
+  }
+  if (text.includes(".cloudflare/state")) fail(`${name} reaches into private Cloudflare state`);
   if (text.includes(".wrangler/state")) fail(`${name} reaches into private Wrangler state`);
   if (text.includes("better-sqlite3")) fail(`${name} references better-sqlite3`);
   if (/drizzle-kit\s+(migrate|push)/.test(text)) fail(`${name} applies D1 through Drizzle Kit`);
@@ -156,21 +221,31 @@ if (notificationStyles !== 1) fail(`expected one Mantine notifications styleshee
 if (notificationComponents !== 1) fail(`expected one root Notifications component; found ${notificationComponents}`);
 if (datesStyles !== 1) fail(`expected one Mantine dates stylesheet import; found ${datesStyles}`);
 
-const wranglerConfig = files.find((file) => /wrangler\.(jsonc?|toml)$/.test(file));
-if (!wranglerConfig) fail("missing Wrangler configuration");
-else {
-  const text = await readFile(wranglerConfig, "utf8");
-  if (!text.includes("migrations_dir")) fail("Wrangler D1 binding is missing migrations_dir");
+// Inspect the source without executing a project's TypeScript configuration.
+if (modern || wranglerConfigs.length) {
+  const configName = modern ? "cloudflare.config.ts" : wranglerConfigs[0];
+  const text = await readFile(resolve(root, configName), "utf8");
+  if (modern) {
+    if (text.includes("TODO(@cloudflare)") || text.includes("Migration incomplete.")) {
+      fail("resolve cf migrate follow-up items in cloudflare.config.ts");
+    }
+    if (!/\bDB["']?\s*:\s*(?:\w+\.)?d1\s*\(/.test(text)) {
+      fail("cloudflare.config.ts must declare a D1 binding named DB");
+    }
+  } else {
+    if (!/\bbinding["']?\s*[:=]\s*["']DB["']/.test(text)) fail("missing Wrangler DB binding");
+    if (!text.includes("migrations_dir")) fail("Wrangler D1 binding is missing migrations_dir");
+  }
   const observabilityEnabled =
     /["']?observability["']?\s*:\s*\{[^}]*["']?enabled["']?\s*:\s*true/.test(text) ||
     /^\[observability\][\s\S]*?^enabled\s*=\s*true/m.test(text);
   if (!observabilityEnabled) {
-    fail("Wrangler configuration must enable Workers observability");
+    fail(`${configName} must enable Workers observability`);
   }
   const migrationsDirectory = text.match(
     /["']?migrations_dir["']?\s*[:=]\s*["']([^"']+)["']/,
   )?.[1];
-  if (migrationsDirectory && !text.includes("migrations_pattern")) {
+  if (!modern && migrationsDirectory && !text.includes("migrations_pattern")) {
     const migrationRoot = resolve(root, migrationsDirectory);
     const sqlFiles = [];
     async function collectSql(directory) {
