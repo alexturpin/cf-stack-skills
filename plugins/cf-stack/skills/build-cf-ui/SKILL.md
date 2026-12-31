@@ -52,6 +52,19 @@ Consult the official [Tabler React icon guide](https://tabler.io/guides/how-to-u
 
 ## Integrate typed navigation
 
+Treat the following as URL state by default.
+
+- Active tabs and subtabs.
+- Selected sections, categories, and views.
+- Display modes, sorting, filters, and pagination.
+- Committed search queries.
+
+Users should be able to refresh, bookmark, share, or open a link in another tab and arrive at the same view. Follow `$build-cf-routes` for URL state and history behavior.
+
+Use local component state for transient interactions such as open menus, tooltips, uncommitted input, and unsaved drafts. Keep sensitive values out of URLs.
+
+Do not use local state merely because a component provides a convenient `defaultValue` or `onChange` API.
+
 - Adapt Mantine anchors, buttons, and navigation components with TanStack Router's installed typed link API.
 - Keep `to`, params, search, hash, and active state typed end to end.
 - Centralize reusable link adapters rather than adding casts at every call site.

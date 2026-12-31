@@ -1,6 +1,6 @@
 ---
 name: build-cf-routes
-description: Build or modify CF TanStack Start routes, layouts, loaders, server functions, middleware, SSR data prefetching, TanStack Query integration, redirects, errors, and protected route boundaries. Use when work touches file-based routing, route context, createServerFn, loader data, Query hydration, or authentication guards. Do not use for isolated Mantine styling or database-only schema work.
+description: Build or modify CF TanStack Start routes, layouts, loaders, server functions, middleware, SSR data prefetching, TanStack Query integration, redirects, errors, and protected route boundaries. Use when work touches file-based routing, URL state, route context, createServerFn, loader data, Query hydration, or authentication guards. Do not use for isolated Mantine styling or database-only schema work.
 ---
 
 # Build CF routes
@@ -30,6 +30,16 @@ pnpm exec tanstack -- doc <library> <path> --json
 - Use middleware for genuinely shared request/session concerns; avoid hiding route-specific behavior in global middleware.
 - Use route context for request-scoped services such as the Query client.
 - Return typed domain data or redirects/errors using current TanStack primitives; do not introduce obsolete JSON helpers.
+
+## Manage URL state
+
+- Use validated, typed TanStack Router search parameters for view state within a route.
+- Derive the active view directly from the URL. Avoid duplicating it in component state.
+- Omit default values from generated URLs and handle invalid values gracefully.
+- Preserve unrelated search parameters when changing individual controls.
+- Add browser history entries for meaningful navigation and replace the current entry for frequent intermediate changes.
+- Include search parameters in loader dependencies and query keys only when they affect the requested data.
+- Verify direct links, refresh, Back, Forward, and opening links in a new tab.
 
 ## Coordinate Query and loaders
 
